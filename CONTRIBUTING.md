@@ -48,6 +48,8 @@ Run `scripts/lint` (ruff) to format and lint the code.
 
 ## Test your code modification
 
+Run the unit tests with `python3 -m pytest tests`.
+
 This custom component is based on [integration_blueprint template](https://github.com/ludeeus/integration_blueprint).
 
 It comes with development environment in a container, easy to launch

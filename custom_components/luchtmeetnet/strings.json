@@ -36,6 +36,9 @@
   "entity": {
     "sensor": {
       "lki": { "name": "Air quality index" },
+      "lki_forecast": { "name": "Air quality index forecast" },
+      "lki_forecast_max": { "name": "Air quality index forecast maximum" },
+      "lki_forecast_best_time": { "name": "Best air quality forecast" },
       "ps": { "name": "Ultrafine particles" },
       "nox": { "name": "Nitrogen oxides" },
       "nh3": { "name": "Ammonia" },

@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntityDescription,
@@ -9,6 +13,7 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import UnitOfDensity
 
+from .api import ForecastValue
 from .const import LKI
 
 UG = UnitOfDensity.MICROGRAMS_PER_CUBIC_METER
@@ -68,3 +73,47 @@ def description_for(formula: str) -> SensorEntityDescription:
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
     )
+
+
+@dataclass(frozen=True, kw_only=True)
+class ForecastSensorEntityDescription(SensorEntityDescription):
+    """Describes a sensor derived from the upcoming forecast hours."""
+
+    value_fn: Callable[[list[ForecastValue]], float | datetime | None]
+
+
+def _next_hour(upcoming: list[ForecastValue]) -> float | None:
+    return upcoming[0].value if upcoming else None
+
+
+def _maximum(upcoming: list[ForecastValue]) -> float | None:
+    return max((v.value for v in upcoming), default=None)
+
+
+def _best_time(upcoming: list[ForecastValue]) -> datetime | None:
+    # min() returns the first of equal values, so the earliest best hour.
+    return min(upcoming, key=lambda v: v.value).time if upcoming else None
+
+
+FORECAST_DESCRIPTIONS: tuple[ForecastSensorEntityDescription, ...] = (
+    ForecastSensorEntityDescription(
+        key="lki_forecast",
+        translation_key="lki_forecast",
+        device_class=SensorDeviceClass.AQI,
+        suggested_display_precision=0,
+        value_fn=_next_hour,
+    ),
+    ForecastSensorEntityDescription(
+        key="lki_forecast_max",
+        translation_key="lki_forecast_max",
+        device_class=SensorDeviceClass.AQI,
+        suggested_display_precision=0,
+        value_fn=_maximum,
+    ),
+    ForecastSensorEntityDescription(
+        key="lki_forecast_best_time",
+        translation_key="lki_forecast_best_time",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=_best_time,
+    ),
+)
