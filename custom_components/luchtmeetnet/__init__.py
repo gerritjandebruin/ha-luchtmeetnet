@@ -88,6 +88,9 @@ async def async_setup_entry(
 
     coordinator = LuchtmeetnetCoordinator(hass, entry, client, station)
     await coordinator.async_config_entry_first_refresh()
+    if coordinator.forecast is not None:
+        # Not first_refresh: a missing forecast should not block the station.
+        await coordinator.forecast.async_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 

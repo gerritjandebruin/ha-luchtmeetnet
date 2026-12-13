@@ -36,6 +36,9 @@
   "entity": {
     "sensor": {
       "lki": { "name": "Luchtkwaliteitsindex" },
+      "lki_forecast": { "name": "Verwachting luchtkwaliteitsindex" },
+      "lki_forecast_max": { "name": "Verwachting luchtkwaliteitsindex maximum" },
+      "lki_forecast_best_time": { "name": "Verwachting beste luchtkwaliteit" },
       "ps": { "name": "Ultrafijnstof" },
       "nox": { "name": "Stikstofoxiden" },
       "nh3": { "name": "Ammoniak" },

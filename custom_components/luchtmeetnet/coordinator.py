@@ -12,10 +12,18 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import LuchtmeetnetClient, LuchtmeetnetError, Measurement, Station
+from .api import (
+    ForecastValue,
+    LuchtmeetnetClient,
+    LuchtmeetnetError,
+    Measurement,
+    Station,
+)
 from .const import (
     CONF_CORRECT_STATISTICS,
+    CONF_STATION,
     DOMAIN,
+    FORECAST_INTERVAL,
     LKI,
     MAX_REQUEST_WINDOW,
     RECENT_WINDOW,
@@ -58,6 +66,12 @@ class LuchtmeetnetCoordinator(DataUpdateCoordinator[dict[str, Measurement]]):
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}"
         )
         self._history_task: asyncio.Task[None] | None = None
+        # The forecast is fetched for the location of the station.
+        self.forecast: LuchtmeetnetForecastCoordinator | None = None
+        if station.latitude is not None and station.longitude is not None:
+            self.forecast = LuchtmeetnetForecastCoordinator(
+                hass, entry, client, station.latitude, station.longitude
+            )
 
     async def _async_update_data(self) -> dict[str, Measurement]:
         end = hour_floor(datetime.now(UTC)) + timedelta(hours=1)
@@ -153,3 +167,36 @@ class LuchtmeetnetCoordinator(DataUpdateCoordinator[dict[str, Measurement]]):
             self.station.number,
             total,
         )
+
+
+class LuchtmeetnetForecastCoordinator(DataUpdateCoordinator[list[ForecastValue]]):
+    """Fetches the LKI forecast at the location of the station."""
+
+    config_entry: LuchtmeetnetConfigEntry
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: LuchtmeetnetConfigEntry,
+        client: LuchtmeetnetClient,
+        latitude: float,
+        longitude: float,
+    ) -> None:
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name=f"{DOMAIN} {entry.data[CONF_STATION]} forecast",
+            update_interval=FORECAST_INTERVAL,
+        )
+        self.client = client
+        self.latitude = latitude
+        self.longitude = longitude
+
+    async def _async_update_data(self) -> list[ForecastValue]:
+        try:
+            return await self.client.async_get_forecast(
+                LKI, self.latitude, self.longitude
+            )
+        except LuchtmeetnetError as err:
+            raise UpdateFailed(str(err)) from err

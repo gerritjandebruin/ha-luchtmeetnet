@@ -23,6 +23,9 @@ UPDATE_INTERVAL: Final = timedelta(minutes=15)
 # Window fetched on every update; also used to rewrite recent hourly statistics
 # with the measured values (late data and gaps are filled this way).
 RECENT_WINDOW: Final = timedelta(hours=48)
+# The forecast is a model run that changes a few times a day; once an hour is
+# plenty and keeps well within the fair use limit of 100 requests per 5 minutes.
+FORECAST_INTERVAL: Final = timedelta(hours=1)
 # The API refuses ranges longer than seven days.
 MAX_REQUEST_WINDOW: Final = timedelta(days=7)
 

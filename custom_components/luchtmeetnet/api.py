@@ -35,6 +35,14 @@ class Measurement:
 
 
 @dataclass(frozen=True, slots=True)
+class ForecastValue:
+    """One hourly value of the forecast, at the timestamp the API publishes."""
+
+    time: datetime
+    value: float
+
+
+@dataclass(frozen=True, slots=True)
 class Station:
     """Station metadata."""
 
@@ -158,3 +166,30 @@ class LuchtmeetnetClient:
             # end is inclusive in the API; move one second past it
             cursor = upper + timedelta(seconds=1)
         return out
+
+    async def async_get_forecast(
+        self, formula: str, latitude: float, longitude: float
+    ) -> list[ForecastValue]:
+        """
+        Return the current and predicted hourly values at a location.
+
+        The concentrations endpoint supports LKI, NO2, O3, PM10 and PM25 and
+        returns an empty list outside the Netherlands.
+        """
+        data = await self._get(
+            "concentrations",
+            {
+                "formula": formula.lower(),
+                "latitude": f"{latitude:.6f}",
+                "longitude": f"{longitude:.6f}",
+            },
+        )
+        # Values come as single-precision floats (4.519999980926514); round them.
+        out = [
+            ForecastValue(
+                datetime.fromisoformat(row["timestamp_measured"]), round(value, 2)
+            )
+            for row in data.get("data") or []
+            if isinstance(value := row.get("value"), int | float)
+        ]
+        return sorted(out, key=lambda v: v.time)
